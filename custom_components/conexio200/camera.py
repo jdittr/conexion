@@ -43,6 +43,7 @@ class ConexioDisplay(Camera):
         self._attr_device_info = device_info(entry, coordinator)
         self._attr_content_type = "image/jpeg"
         self._last_jpeg: bytes | None = None
+        self._frame = 0
 
     @property
     def available(self) -> bool:
@@ -55,6 +56,7 @@ class ConexioDisplay(Camera):
     def _fetch_jpeg(self) -> bytes | None:
         # Never raise: the MJPEG stream ends the moment a frame fetch throws, so
         # on a hiccup we keep showing the last good frame instead of going blank.
+        self._frame += 1
         try:
             raw = self.coordinator.client.fetch_display()
         except Exception as err:  # noqa: BLE001
@@ -64,7 +66,15 @@ class ConexioDisplay(Camera):
             from PIL import Image  # bundled with Home Assistant
             with Image.open(io.BytesIO(raw)) as image:
                 buffer = io.BytesIO()
-                image.convert("RGB").save(buffer, format="JPEG", quality=90)
+                # Toggle the JPEG quality by 1 every frame. The pixels stay
+                # identical, but the encoded bytes always differ, so Home
+                # Assistant's MJPEG stream (which skips byte-identical frames)
+                # keeps pushing data. On this mostly-static controller screen it
+                # otherwise sends nothing for long stretches, the browser treats
+                # the <img> stream as finished and freezes it until the view is
+                # reloaded. A steady trickle of frames keeps it live.
+                quality = 90 + (self._frame & 1)
+                image.convert("RGB").save(buffer, format="JPEG", quality=quality)
                 self._last_jpeg = buffer.getvalue()
         except Exception as err:  # noqa: BLE001 - fall back to the raw bytes
             _LOGGER.debug("Could not convert display to JPEG: %s", err)

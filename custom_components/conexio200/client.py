@@ -17,17 +17,28 @@ class ConexioClient:
                  timeout: float = 10) -> None:
         self.base = url.rstrip("/")
         self.timeout = timeout
-        passwords = urllib.request.HTTPPasswordMgrWithDefaultRealm()
-        passwords.add_password(None, self.base, username, password)
-        self._opener = urllib.request.build_opener(
-            urllib.request.HTTPDigestAuthHandler(passwords),
-            urllib.request.HTTPBasicAuthHandler(passwords),
-        )
+        self._username = username
+        self._password = password
+        self._opener: urllib.request.OpenerDirector | None = None
+
+    def _get_opener(self) -> urllib.request.OpenerDirector:
+        # Built lazily: build_opener loads the system CA store, which blocks,
+        # so it must run in an executor (every caller of _get does), never on
+        # Home Assistant's event loop.
+        if self._opener is None:
+            passwords = urllib.request.HTTPPasswordMgrWithDefaultRealm()
+            passwords.add_password(None, self.base, self._username,
+                                   self._password)
+            self._opener = urllib.request.build_opener(
+                urllib.request.HTTPDigestAuthHandler(passwords),
+                urllib.request.HTTPBasicAuthHandler(passwords),
+            )
+        return self._opener
 
     def _get(self, path: str) -> bytes:
         # The vendor page adds a random parameter to defeat caching.
         url = f"{self.base}/{path}"
-        with self._opener.open(url, timeout=self.timeout) as response:
+        with self._get_opener().open(url, timeout=self.timeout) as response:
             return response.read()
 
     def fetch_raw(self) -> str:

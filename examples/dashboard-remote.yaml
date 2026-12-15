@@ -13,7 +13,8 @@
 type: picture-elements
 title: conexio 200 remote
 camera_image: camera.conexio_200_display
-camera_view: auto
+# "live" streams the screen as MJPEG (~2 fps) instead of the ~10 s still refresh
+camera_view: live
 elements:
   - type: icon
     icon: mdi:arrow-up-bold
@@ -64,7 +65,7 @@ elements:
 # cards:
 #   - type: picture-entity
 #     entity: camera.conexio_200_display
-#     camera_view: auto
+#     camera_view: live
 #     show_name: false
 #     show_state: false
 #   - type: grid

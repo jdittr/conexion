@@ -1,0 +1,43 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "conexio 200",
+        "description": "Connect to the conexio 200 web interface.",
+        "data": {
+          "url": "URL",
+          "username": "Username",
+          "password": "Password",
+          "scan_interval": "Scan interval (seconds)"
+        },
+        "data_description": {
+          "url": "Base URL of the web interface, e.g. http://192.168.1.50",
+          "username": "Web interface user (default admin).",
+          "scan_interval": "Seconds between two reads."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not read the conexio: check the URL, username and password."
+    },
+    "abort": {
+      "already_configured": "This conexio 200 is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "conexio 200 options",
+        "data": {
+          "scan_interval": "Scan interval (seconds)",
+          "exclude": "Exclude keys",
+          "names": "Sensor names"
+        },
+        "data_description": {
+          "exclude": "Keys not to create as sensors, one per line, e.g. RT1.",
+          "names": "Optional display names, one KEY=Name per line, e.g. S1=Kollektor."
+        }
+      }
+    }
+  }
+}

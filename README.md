@@ -3,10 +3,41 @@
 Tools to integrate the Prozeda **conexio 200** box into a smart home and make use
 of the sensors and data it reads from various heating controllers.
 
-The conexio 200 only has a web page, with no API. This repository reads the
-same data the page uses (`medius_val.xml`), decodes it exactly like the
-vendor JavaScript (`schema.html`) does, and publishes every value to Home
-Assistant through MQTT discovery.
+The conexio 200 only has a web page, with no documented API. This repository
+reads the same data the page uses (`medius_val.xml`), decodes it exactly like
+the vendor JavaScript (`schema.html`) does, and brings it into Home Assistant.
+
+Two ways to install, same decoder underneath:
+
+- **Custom integration (recommended, no broker)** — native entities, set up
+  from the UI. Also exposes the front-panel keys and the display.
+- **App (add-on) + MQTT** — publishes every value over MQTT discovery; needs
+  an MQTT broker.
+
+## Home Assistant custom integration (native, no MQTT)
+
+Installs as a HACS custom repository (category *Integration*), or copy
+`custom_components/conexio200` into your HA `config/custom_components` folder.
+
+1. HACS → ⋮ → Custom repositories → add `https://github.com/jdittr/conexion`
+   as an *Integration*, then install **conexio 200** and restart HA.
+2. Settings → Devices & Services → **Add integration** → *conexio 200*, and
+   enter the `url`, `username` and `password` of the web interface.
+
+You get one device **conexio 200** with:
+
+- a **sensor** per value (`sensor.conexio_200_s1`, …), the same values the
+  add-on publishes;
+- five **buttons** — Up, Down, Left, Right and OK / Esc — that drive the
+  front-panel keys (`Taster.CGI`), so you can navigate the controller's own
+  menu from Home Assistant (this is the only way to *change* a setting; the
+  box has no "set value" endpoint);
+- a **camera** showing the live on-screen display (`display.bmp`).
+
+Options (scan interval, excluded keys, display names) are under the
+integration's **Configure** button. Ready-made dashboard cards — the screen
+with the keys laid out like a remote — are in
+[examples/dashboard-remote.yaml](examples/dashboard-remote.yaml).
 
 ## Home Assistant app (add-on)
 

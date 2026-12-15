@@ -48,13 +48,13 @@ elements:
       perform_action: button.press
       target: {entity_id: button.conexio_200_right}
   - type: icon
-    icon: mdi:check-bold
-    title: OK / Esc
+    icon: mdi:cog
+    title: Settings (3 keys)
     style: {top: 50%, left: 50%, color: white, "--mdc-icon-size": 40px}
     tap_action:
       action: perform-action
       perform_action: button.press
-      target: {entity_id: button.conexio_200_ok}
+      target: {entity_id: button.conexio_200_settings_3_keys}
 
 # ---------------------------------------------------------------------------
 # 2) Simpler alternative: the screen above a row of key tiles. No overlay,
@@ -72,9 +72,9 @@ elements:
 #     square: false
 #     cards:
 #       - type: button
-#         entity: button.conexio_200_ok
-#         name: OK / Esc
-#         icon: mdi:check-bold
+#         entity: button.conexio_200_settings_3_keys
+#         name: Settings (3 keys)
+#         icon: mdi:cog
 #       - type: button
 #         entity: button.conexio_200_up
 #         name: Up

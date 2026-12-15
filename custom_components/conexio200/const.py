@@ -46,5 +46,5 @@ BUTTONS: tuple[tuple[str, str, str, str], ...] = (
     ("down", "Down", "mdi:arrow-down-bold", "unten"),
     ("left", "Left", "mdi:arrow-left-bold", "links"),
     ("right", "Right", "mdi:arrow-right-bold", "rechts"),
-    ("ok", "OK / Esc", "mdi:check-bold", "drei"),
+    ("ok", "Settings (3 keys)", "mdi:cog", "drei"),
 )

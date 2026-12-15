@@ -7,6 +7,7 @@ driven from an executor thread by the coordinator, never on the event loop.
 from __future__ import annotations
 
 import random
+import urllib.error
 import urllib.request
 
 from .decoder import Reading, decode, extract_data
@@ -55,9 +56,18 @@ class ConexioClient:
 
         The vendor remote page fires the direction on press and ``none`` on
         release; we do both so the controller sees a complete key stroke.
+
+        The conexio answers ``Taster.CGI`` with ``404`` even though it does
+        act on the keypress (confirmed against the device: the screen changes),
+        so an HTTP status error is expected here and ignored. Only a connection
+        error (URLError/OSError) means the press did not get through.
         """
-        self._get(f"Taster.CGI?taste={taste}&i={random.randrange(99999999)}")
-        self._get(f"Taster.CGI?taste=none&i={random.randrange(99999999)}")
+        for value in (taste, "none"):
+            try:
+                self._get(
+                    f"Taster.CGI?taste={value}&i={random.randrange(99999999)}")
+            except urllib.error.HTTPError:
+                pass
 
     def fetch_display(self) -> bytes:
         """Return the current on-screen bitmap (BMP bytes)."""

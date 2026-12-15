@@ -11,6 +11,7 @@ import re
 import sys
 import types
 import unittest
+import urllib.error
 
 _PKG_DIR = (pathlib.Path(__file__).resolve().parents[1]
             / "custom_components" / "conexio200")
@@ -51,6 +52,15 @@ class _FakeOpener:
         return _Resp(self._data)
 
 
+class _Http404Opener:
+    """Mimics the conexio answering Taster.CGI with 404 while still acting."""
+    def __init__(self):
+        self.urls = []
+    def open(self, url, timeout=None):
+        self.urls.append(url)
+        raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+
+
 class ClientTests(unittest.TestCase):
     def _client(self, data=b""):
         c = client.ConexioClient("http://box/", "admin", "pw")
@@ -65,6 +75,14 @@ class ClientTests(unittest.TestCase):
                          r"^http://box/Taster\.CGI\?taste=oben&i=\d+$")
         self.assertRegex(c._opener.urls[1],
                          r"^http://box/Taster\.CGI\?taste=none&i=\d+$")
+
+    def test_press_tolerates_404_and_still_releases(self):
+        c = client.ConexioClient("http://box/", "admin", "pw")
+        c._opener = _Http404Opener()
+        c.press("oben")  # must not raise despite 404 on both calls
+        self.assertEqual(len(c._opener.urls), 2)
+        self.assertIn("taste=oben", c._opener.urls[0])
+        self.assertIn("taste=none", c._opener.urls[1])
 
     def test_fetch_display_hits_display_bmp(self):
         c = self._client(b"BMDATA")

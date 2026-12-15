@@ -56,6 +56,7 @@ class ClientTests(unittest.TestCase):
     def _client(self, data=b"", status=200):
         c = client.ConexioClient("http://box/", "admin", "pw")
         c._fetch = _FakeFetch(data, status)
+        c._press_hold = 0  # keep tests fast; the hold is covered separately
         return c
 
     def test_press_sends_key_down_then_up(self):
@@ -66,6 +67,19 @@ class ClientTests(unittest.TestCase):
                          r"^Taster\.CGI\?taste=oben&i=\d+$")
         self.assertRegex(c._fetch.paths[1],
                          r"^Taster\.CGI\?taste=none&i=\d+$")
+
+    def test_direction_is_held_but_drei_is_not(self):
+        held = []
+        original_sleep = client.time.sleep
+        client.time.sleep = held.append
+        try:
+            c = self._client()
+            c._press_hold = 0.5
+            c.press("oben")   # a direction: held before release
+            c.press("drei")   # settings: released at once, no hold
+        finally:
+            client.time.sleep = original_sleep
+        self.assertEqual(held, [0.5])
 
     def test_press_tolerates_404_and_still_releases(self):
         c = self._client(status=404)

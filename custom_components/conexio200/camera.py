@@ -32,9 +32,9 @@ class ConexioDisplay(Camera):
 
     _attr_has_entity_name = True
     _attr_name = "Display"
-    # MJPEG live view pulls a frame this often (seconds); the device answers
-    # display.bmp quickly on the LAN, so ~2 fps is comfortable.
-    _attr_frame_interval = 0.5
+    # MJPEG live view pulls a frame this often (seconds). The box is a tiny
+    # embedded server, so ~1 fps keeps the screen lively without hammering it.
+    _attr_frame_interval = 1.0
 
     def __init__(self, coordinator: ConexioCoordinator, entry) -> None:
         super().__init__()
@@ -42,6 +42,7 @@ class ConexioDisplay(Camera):
         self._attr_unique_id = f"{entry.entry_id}_display"
         self._attr_device_info = device_info(entry, coordinator)
         self._attr_content_type = "image/jpeg"
+        self._last_jpeg: bytes | None = None
 
     @property
     def available(self) -> bool:
@@ -51,14 +52,21 @@ class ConexioDisplay(Camera):
                                  height: int | None = None) -> bytes | None:
         return await self.hass.async_add_executor_job(self._fetch_jpeg)
 
-    def _fetch_jpeg(self) -> bytes:
-        raw = self.coordinator.client.fetch_display()
+    def _fetch_jpeg(self) -> bytes | None:
+        # Never raise: the MJPEG stream ends the moment a frame fetch throws, so
+        # on a hiccup we keep showing the last good frame instead of going blank.
+        try:
+            raw = self.coordinator.client.fetch_display()
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Fetching the display failed: %s", err)
+            return self._last_jpeg
         try:
             from PIL import Image  # bundled with Home Assistant
             with Image.open(io.BytesIO(raw)) as image:
                 buffer = io.BytesIO()
                 image.convert("RGB").save(buffer, format="JPEG", quality=90)
-                return buffer.getvalue()
+                self._last_jpeg = buffer.getvalue()
         except Exception as err:  # noqa: BLE001 - fall back to the raw bytes
             _LOGGER.debug("Could not convert display to JPEG: %s", err)
-            return raw
+            self._last_jpeg = raw
+        return self._last_jpeg

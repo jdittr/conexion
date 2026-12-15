@@ -5,13 +5,13 @@ Assistant, so load decoder.py and client.py straight from their files into a
 throwaway package instead of importing that package.
 """
 
+import hashlib
 import importlib.util
 import pathlib
 import re
 import sys
 import types
 import unittest
-import urllib.error
 
 _PKG_DIR = (pathlib.Path(__file__).resolve().parents[1]
             / "custom_components" / "conexio200")
@@ -36,68 +36,73 @@ def _load():
 client = _load()
 
 
-class _Resp:
-    def __init__(self, data): self._data = data
-    def __enter__(self): return self
-    def __exit__(self, *_): return False
-    def read(self): return self._data
+class _FakeFetch:
+    """Stands in for ConexioClient._fetch: records the request paths and
+    returns canned bytes, or raises ConexioHTTPError for a non-OK status."""
 
-
-class _FakeOpener:
-    def __init__(self, data=b""):
-        self.urls = []
+    def __init__(self, data=b"", status=200):
+        self.paths = []
         self._data = data
-    def open(self, url, timeout=None):
-        self.urls.append(url)
-        return _Resp(self._data)
+        self._status = status
 
-
-class _Http404Opener:
-    """Mimics the conexio answering Taster.CGI with 404 while still acting."""
-    def __init__(self):
-        self.urls = []
-    def open(self, url, timeout=None):
-        self.urls.append(url)
-        raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+    def __call__(self, path, method="GET"):
+        self.paths.append(path)
+        if self._status != 200:
+            raise client.ConexioHTTPError(self._status)
+        return self._data
 
 
 class ClientTests(unittest.TestCase):
-    def _client(self, data=b""):
+    def _client(self, data=b"", status=200):
         c = client.ConexioClient("http://box/", "admin", "pw")
-        c._opener = _FakeOpener(data)
+        c._fetch = _FakeFetch(data, status)
         return c
 
     def test_press_sends_key_down_then_up(self):
         c = self._client()
         c.press("oben")
-        self.assertEqual(len(c._opener.urls), 2)
-        self.assertRegex(c._opener.urls[0],
-                         r"^http://box/Taster\.CGI\?taste=oben&i=\d+$")
-        self.assertRegex(c._opener.urls[1],
-                         r"^http://box/Taster\.CGI\?taste=none&i=\d+$")
+        self.assertEqual(len(c._fetch.paths), 2)
+        self.assertRegex(c._fetch.paths[0],
+                         r"^Taster\.CGI\?taste=oben&i=\d+$")
+        self.assertRegex(c._fetch.paths[1],
+                         r"^Taster\.CGI\?taste=none&i=\d+$")
 
     def test_press_tolerates_404_and_still_releases(self):
-        c = client.ConexioClient("http://box/", "admin", "pw")
-        c._opener = _Http404Opener()
+        c = self._client(status=404)
         c.press("oben")  # must not raise despite 404 on both calls
-        self.assertEqual(len(c._opener.urls), 2)
-        self.assertIn("taste=oben", c._opener.urls[0])
-        self.assertIn("taste=none", c._opener.urls[1])
+        self.assertEqual(len(c._fetch.paths), 2)
+        self.assertIn("taste=oben", c._fetch.paths[0])
+        self.assertIn("taste=none", c._fetch.paths[1])
 
     def test_fetch_display_hits_display_bmp(self):
         c = self._client(b"BMDATA")
         self.assertEqual(c.fetch_display(), b"BMDATA")
-        self.assertRegex(c._opener.urls[0],
-                         r"^http://box/display\.bmp\?rand=\d+$")
+        self.assertRegex(c._fetch.paths[0], r"^display\.bmp\?rand=\d+$")
 
     def test_fetch_raw_hits_medius_val_and_decodes_bytes(self):
         c = self._client("héllo".encode("utf-8"))
         self.assertEqual(c.fetch_raw(), "héllo")
-        self.assertTrue(re.match(r"^http://box/medius_val\.xml\?dummy=\d+$",
-                                 c._opener.urls[0]))
+        self.assertTrue(re.match(r"^medius_val\.xml\?dummy=\d+$",
+                                 c._fetch.paths[0]))
 
     def test_base_url_trailing_slash_stripped(self):
         self.assertEqual(self._client().base, "http://box")
+
+    def test_auth_header_is_compact_legacy_digest(self):
+        # Dummy credentials only - never the real device password.
+        c = client.ConexioClient("http://box", "admin", "pw")
+        c._realm = "Prozeda c200"
+        header = c._auth_header("abc123", "GET", "/display.bmp")
+        self.assertTrue(header.startswith("Digest "))
+        self.assertNotIn(", ", header)  # the box only parses the compact form
+        self.assertIn('realm="Prozeda c200"', header)
+        self.assertIn('nonce="abc123"', header)
+        self.assertIn('uri="/display.bmp"', header)
+        # RFC 2069 response (no qop): md5(HA1:nonce:HA2)
+        ha1 = hashlib.md5(b"admin:Prozeda c200:pw").hexdigest()
+        ha2 = hashlib.md5(b"GET:/display.bmp").hexdigest()
+        expect = hashlib.md5(f"{ha1}:abc123:{ha2}".encode()).hexdigest()
+        self.assertIn(f'response="{expect}"', header)
 
 
 class DecoderCopyTest(unittest.TestCase):

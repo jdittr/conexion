@@ -1,0 +1,93 @@
+# conexio 200 - remote-control dashboard examples
+#
+# Entity IDs below assume the device is named "conexio 200", which gives the
+# slug "conexio_200". If you named the device differently, adjust the IDs
+# (Settings -> Devices & Services -> conexio 200 shows them).
+#
+# Add a card: edit a dashboard -> "+ Add card" -> "Manual" -> paste one block.
+
+# ---------------------------------------------------------------------------
+# 1) Picture-elements remote: the live screen with the five keys on top,
+#    laid out like the real front panel. Tapping a key presses it.
+# ---------------------------------------------------------------------------
+type: picture-elements
+title: conexio 200 remote
+camera_image: camera.conexio_200_display
+camera_view: auto
+elements:
+  - type: icon
+    icon: mdi:arrow-up-bold
+    title: Up
+    style: {top: 12%, left: 50%, color: white, "--mdc-icon-size": 40px}
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target: {entity_id: button.conexio_200_up}
+  - type: icon
+    icon: mdi:arrow-down-bold
+    title: Down
+    style: {top: 88%, left: 50%, color: white, "--mdc-icon-size": 40px}
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target: {entity_id: button.conexio_200_down}
+  - type: icon
+    icon: mdi:arrow-left-bold
+    title: Left
+    style: {top: 50%, left: 12%, color: white, "--mdc-icon-size": 40px}
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target: {entity_id: button.conexio_200_left}
+  - type: icon
+    icon: mdi:arrow-right-bold
+    title: Right
+    style: {top: 50%, left: 88%, color: white, "--mdc-icon-size": 40px}
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target: {entity_id: button.conexio_200_right}
+  - type: icon
+    icon: mdi:check-bold
+    title: OK / Esc
+    style: {top: 50%, left: 50%, color: white, "--mdc-icon-size": 40px}
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target: {entity_id: button.conexio_200_ok}
+
+# ---------------------------------------------------------------------------
+# 2) Simpler alternative: the screen above a row of key tiles. No overlay,
+#    easier to tap on a phone.
+# ---------------------------------------------------------------------------
+# type: vertical-stack
+# cards:
+#   - type: picture-entity
+#     entity: camera.conexio_200_display
+#     camera_view: auto
+#     show_name: false
+#     show_state: false
+#   - type: grid
+#     columns: 3
+#     square: false
+#     cards:
+#       - type: button
+#         entity: button.conexio_200_ok
+#         name: OK / Esc
+#         icon: mdi:check-bold
+#       - type: button
+#         entity: button.conexio_200_up
+#         name: Up
+#         icon: mdi:arrow-up-bold
+#       - type: button
+#         entity: button.conexio_200_left
+#         name: Left
+#         icon: mdi:arrow-left-bold
+#       - type: button
+#         entity: button.conexio_200_down
+#         name: Down
+#         icon: mdi:arrow-down-bold
+#       - type: button
+#         entity: button.conexio_200_right
+#         name: Right
+#         icon: mdi:arrow-right-bold
